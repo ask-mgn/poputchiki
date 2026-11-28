@@ -440,7 +440,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
   <div class="sheet">
     <h2>Управление объявлением</h2>
     <label>Введите PIN-код (4 цифры) или код администратора</label>
-    <input class="field bg" id="pinInput" inputmode="numeric" maxlength="16" placeholder="••••" autocomplete="off">
+    <input class="field bg" id="pinInput" type="password" inputmode="text" maxlength="20" placeholder="••••" autocomplete="off">
     <div class="err" id="pinErr"></div>
     <div class="btns col">
       <button class="btn ghost" id="pinFull" type="button">Мест нет</button>
@@ -973,7 +973,7 @@ $('#pinCancel').onclick = () => closeM('#pinModal');
 
 async function manage(action) {
   const pin = $('#pinInput').value.trim();
-  if (!/^(\d{4}|\d{16})$/.test(pin)) { $('#pinErr').textContent = 'Введите 4 цифры PIN-кода или 6-значный код администратора.'; return; }
+ if (pin.length < 4 || pin.length > 20) { $('#pinErr').textContent = 'Введите 4 цифры PIN-кода или код администратора.'; return; }
   if (!sb) { $('#pinErr').textContent = 'База данных недоступна. Проверьте интернет.'; return; }
   $('#pinDel').disabled = true; $('#pinFull').disabled = true;
   try {
