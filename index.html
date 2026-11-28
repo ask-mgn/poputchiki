@@ -973,7 +973,7 @@ $('#pinCancel').onclick = () => closeM('#pinModal');
 
 async function manage(action) {
   const pin = $('#pinInput').value.trim();
-  if (!/^(\d{4}|\d{6})$/.test(pin)) { $('#pinErr').textContent = 'Введите 4 цифры PIN-кода или 6-значный код администратора.'; return; }
+  if (!/^(\d{4}|\d{16})$/.test(pin)) { $('#pinErr').textContent = 'Введите 4 цифры PIN-кода или 6-значный код администратора.'; return; }
   if (!sb) { $('#pinErr').textContent = 'База данных недоступна. Проверьте интернет.'; return; }
   $('#pinDel').disabled = true; $('#pinFull').disabled = true;
   try {
