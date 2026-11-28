@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Попутчики 887</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="Попутчики: Аскарово — Магнитогорск / Банное">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E%F0%9F%9A%97%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--primary:#2563eb;--primary-t:#fff;--driver:#16a34a;--driver-bg:#dcfce7;--pass:#d97706;--pass-bg:#fef3c7;--danger:#dc2626;--chip:#e2e8f0;--shadow:0 1px 3px rgba(15,23,42,.1)}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#162033;--text:#e8eef9;--muted:#93a4bf;--line:#263349;--primary:#3b82f6;--driver:#4ade80;--driver-bg:#14341f;--pass:#fbbf24;--pass-bg:#3a2d0c;--danger:#f87171;--chip:#243049;--shadow:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
+header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
+.top{display:flex;align-items:center;gap:10px}
+.title{flex:1;min-width:0}
+.title b{display:block;font-size:17px}
+.title small{color:var(--muted);font-size:12.5px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{border:0;border-radius:12px;padding:10px 14px;background:var(--primary);color:var(--primary-t);font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--chip);color:var(--text)}
+.btn.danger{background:var(--danger);color:#fff}
+.icon{width:42px;height:42px;padding:0;border-radius:12px;background:var(--chip);border:0;font-size:19px;cursor:pointer}
+.tabs{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;padding:8px 13px;border-radius:999px;background:var(--chip);color:var(--text);cursor:pointer;font-size:14px;white-space:nowrap}
+.tab.on{background:var(--primary);color:var(--primary-t);font-weight:600}
+.filter{margin-top:8px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+main{padding:12px 12px 90px;max-width:640px;margin:0 auto}
+.demo{background:var(--pass-bg);color:var(--pass);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card.full{opacity:.65}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.badge{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px}
+.badge.driver{background:var(--driver-bg);color:var(--driver)}
+.badge.passenger{background:var(--pass-bg);color:var(--pass)}
+.dir{font-size:18px;font-weight:700;margin:8px 0 2px}
+.time{color:var(--muted);font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{background:var(--chip);border-radius:8px;padding:4px 9px;font-size:13.5px}
+.comment{color:var(--muted);font-size:14.5px;margin:6px 0 10px;white-space:pre-wrap;word-break:break-word}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions a{flex:1 1 auto;text-align:center;text-decoration:none;padding:10px 12px;border-radius:12px;background:var(--primary);color:var(--primary-t);font-weight:600;font-size:14.5px}
+.actions a.alt{background:var(--chip);color:var(--text)}
+.del{margin-top:10px;background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 14px rgba(0,0,0,.3);border-radius:999px;padding:14px 20px;z-index:5}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0 0 12px;font-size:19px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.field{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.seg button.on{background:var(--primary);color:var(--primary-t);border-color:var(--primary);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--danger);font-size:14px;margin-top:10px;min-height:18px}
+.btns{display:flex;gap:8px;margin-top:14px}
+.btns .btn{flex:1}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;z-index:99;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="title"><b>Попутчики 887</b><small>Аскарово — МГН — Банное</small></div>
+    <button class="icon" id="themeBtn" title="Тема" aria-label="Сменить тему">🌓</button>
+    <button class="btn" id="addBtn">+ Добавить поездку</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-role="all">Все поездки</button>
+    <button class="tab" data-role="driver">Водители (ищут пассажиров)</button>
+    <button class="tab" data-role="passenger">Пассажиры (ищут машину)</button>
+  </div>
+  <select class="filter" id="dirFilter">
+    <option value="all">Все направления</option>
+    <option value="ask-mgn">Аскарово → МГН</option>
+    <option value="mgn-ask">МГН → Аскарово</option>
+    <option value="banoe">Банное / Абзаково</option>
+  </select>
+</header>
+
+<main>
+  <div id="demoNote" class="demo" hidden>🧪 <b>Демо-режим (локально).</b> Показаны тестовые поездки. Вставьте ключи Supabase в начале скрипта, чтобы подключить базу.</div>
+  <div id="list"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- Форма создания -->
+<div class="modal" id="formModal">
+  <div class="sheet">
+    <h2>Новая поездка</h2>
+    <div class="seg" id="roleSeg">
+      <button type="button" data-v="driver" class="on">🚗 Я водитель</button>
+      <button type="button" data-v="passenger">🧍 Я пассажир</button>
+    </div>
+
+    <label>Направление</label>
+    <select class="field" id="fDir">
+      <option>Аскарово → МГН</option>
+      <option>МГН → Аскарово</option>
+      <option>Аскарово → Банное</option>
+      <option>Банное → Аскарово</option>
+      <option>Аскарово → Абзаково</option>
+      <option>Абзаково → Аскарово</option>
+      <option value="__custom">Свой вариант…</option>
+    </select>
+    <input class="field" id="fDirCustom" placeholder="Например: Аскарово → Белорецк" maxlength="60" style="margin-top:8px;display:none">
+
+    <div class="two">
+      <div><label>Дата</label>
+        <div class="seg" id="daySeg"><button type="button" data-v="today" class="on">Сегодня</button><button type="button" data-v="tomorrow">Завтра</button></div>
+      </div>
+      <div><label>Время выезда</label><input class="field" type="time" id="fTime"></div>
+    </div>
+
+    <div class="two">
+      <div><label id="seatsLbl">Свободных мест</label>
+        <select class="field" id="fSeats"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+      <div><label>Цена</label><input class="field" id="fPrice" placeholder="300 ₽ или Договорная" maxlength="30"></div>
+    </div>
+
+    <div id="carWrap"><label>Марка / цвет авто</label><input class="field" id="fCar" placeholder="Lada Granta, белая" maxlength="40"></div>
+
+    <label>Комментарий</label>
+    <textarea class="field" id="fComment" rows="2" maxlength="300" placeholder="Откуда забираю, беру ли посылки…"></textarea>
+
+    <label>Telegram (@username)</label>
+    <input class="field" id="fTg" placeholder="@username" maxlength="40" autocapitalize="off">
+    <label>Телефон</label>
+    <input class="field" id="fPhone" type="tel" placeholder="+7 900 000-00-00" maxlength="20">
+    <div class="hint">Нужен хотя бы один контакт.</div>
+
+    <label>PIN-код (4 цифры) — чтобы удалить объявление</label>
+    <input class="field" id="fPin" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+
+    <div class="err" id="fErr"></div>
+    <div class="btns"><button class="btn ghost" id="fCancel" type="button">Отмена</button><button class="btn" id="fSave" type="button">Опубликовать</button></div>
+  </div>
+</div>
+
+<!-- PIN / управление -->
+<div class="modal" id="pinModal">
+  <div class="sheet">
+    <h2>Управление объявлением</h2>
+    <label>Введите ваш 4-значный PIN</label>
+    <input class="field" id="pinInput" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+    <div class="err" id="pinErr"></div>
+    <div class="btns"><button class="btn ghost" id="pinFull" type="button">Мест нет</button><button class="btn danger" id="pinDel" type="button">Удалить</button></div>
+    <div class="btns"><button class="btn ghost" id="pinCancel" type="button">Закрыть</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ================= НАСТРОЙКИ SUPABASE ================= */
+const SUPABASE_URL = 'https://iqufsxteroovdnspqnhn.supabase.co';          // Project Settings → API → Project URL
+const SUPABASE_ANON_KEY = 'sb_publishable_CoBLhnzpHWswFKLLh_Hb9g_mV84aGYW';     // Project Settings → API → anon public key
+/* ====================================================== */
+
+const DEMO = SUPABASE_URL.includes('ВСТАВИТЬ') || SUPABASE_ANON_KEY.includes('ВСТАВИТЬ') || !window.supabase;
+const sb = DEMO ? null : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const COLS = 'id,role,direction,depart_at,seats,price,car,comment,tg,phone,created_at';
+const HOUR = 3600e3;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k, d = null) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+
+let rides = [], roleF = 'all', dirF = 'all', formRole = 'driver', formDay = 'today', managingId = null;
+
+/* ---------- Тема ---------- */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0b1220' : '#ffffff';
+}
+const saved = store.get('theme');
+applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', e => { if (!store.get('theme')) applyTheme(e.matches ? 'dark' : 'light'); });
+$('#themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('theme', t); applyTheme(t); };
+
+/* ---------- Утилиты ---------- */
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
+const pad = n => String(n).padStart(2, '0');
+function fmtWhen(iso) {
+  const d = new Date(iso), n = new Date();
+  const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day0(d) - day0(n)) / 864e5);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (diff === 0) return `Сегодня в ${hm}`;
+  if (diff === 1) return `Завтра в ${hm}`;
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} в ${hm}`;
+}
+const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k > 1 && k < 5) ? b : c; };
+const cleanTg = s => (s || '').trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
+function cleanPhone(s) {
+  let d = (s || '').replace(/\D/g, '');
+  if (d.length === 11 && (d[0] === '8' || d[0] === '7')) d = '7' + d.slice(1);
+  else if (d.length === 10) d = '7' + d;
+  else return '';
+  return '+' + d;
+}
+function dirKey(d) {
+  const s = d.toLowerCase();
+  if (/банн|абзак/.test(s)) return 'banoe';
+  if (/^аскар.*(→|->|-|—).*(мгн|магнит)/.test(s)) return 'ask-mgn';
+  if (/^(мгн|магнит).*(→|->|-|—).*аскар/.test(s)) return 'mgn-ask';
+  return 'other';
+}
+
+/* ---------- Данные ---------- */
+function demoRides() {
+  const t = (dayOffset, h, m) => { const d = new Date(); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const base = { created_at: new Date().toISOString() };
+  return [
+    { ...base, id: 'd1', role: 'driver', direction: 'Аскарово → МГН', depart_at: t(0, 19, 30), seats: 3, price: '300 ₽', car: 'Lada Granta, белая', comment: 'Забираю у остановки «Центр». Посылки беру.', tg: 'demo_driver', phone: '+79000000001' },
+    { ...base, id: 'd2', role: 'passenger', direction: 'МГН → Аскарово', depart_at: t(1, 8, 0), seats: 1, price: 'Договорная', car: '', comment: 'Еду с рюкзаком, могу встретить у автовокзала.', tg: '', phone: '+79000000002' },
+    { ...base, id: 'd3', role: 'driver', direction: 'Аскарово → Банное', depart_at: t(1, 10, 15), seats: 2, price: '200 ₽', car: 'Kia Rio, серая', comment: 'Через Абзаково, можно по пути.', tg: 'demo_banoe', phone: '' }
+  ];
+}
+let demoStore = demoRides();
+
+async function load() {
+  const cutoff = new Date(Date.now() - HOUR).toISOString();
+  if (DEMO) rides = demoStore.slice();
+  else {
+    const { data, error } = await sb.from('rides').select(COLS).gte('depart_at', cutoff).order('depart_at', { ascending: true }).limit(200);
+    if (error) { toast('Ошибка загрузки: ' + error.message); return render(); }
+    rides = data || [];
+  }
+  render();
+}
+
+/* ---------- Отрисовка ---------- */
+function render() {
+  const cutoff = Date.now() - HOUR;
+  const list = rides.filter(r => new Date(r.depart_at).getTime() >= cutoff)
+    .filter(r => roleF === 'all' || r.role === roleF)
+    .filter(r => dirF === 'all' || dirKey(r.direction) === dirF)
+    .sort((a, b) => new Date(a.depart_at) - new Date(b.depart_at));
+  const box = $('#list');
+  if (!list.length) { box.innerHTML = '<div class="empty">🛣️<br>Пока нет поездок.<br>Добавьте свою — это бесплатно!</div>'; return; }
+  box.innerHTML = list.map(cardHtml).join('');
+}
+
+function cardHtml(r) {
+  const isD = r.role === 'driver', full = r.seats === 0;
+  const when = fmtWhen(r.depart_at);
+  const tg = cleanTg(r.tg), ph = cleanPhone(r.phone);
+  const msg = `Привет! По поводу поездки ${r.direction} на ${when.replace(' в ', ' в ')} из приложения Попутчики`;
+  const seats = full ? 'Мест нет' : isD ? `${r.seats} ${plural(r.seats, 'место', 'места', 'мест')}` : `${r.seats} ${plural(r.seats, 'человек', 'человека', 'человек')}`;
+  let acts = '';
+  if (tg) acts += `<a href="https://t.me/${esc(tg)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">✈️ Написать в Telegram</a>`;
+  if (ph) acts += `<a class="alt" href="tel:${esc(ph)}">📞 Позвонить</a><a class="alt" href="https://wa.me/${esc(ph.slice(1))}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">💬 WhatsApp</a>`;
+  return `<article class="card ${full ? 'full' : ''}">
+    <div class="row"><span class="badge ${esc(r.role)}">${isD ? 'Водитель' : 'Пассажир'}</span><span class="time">${esc(when)}</span></div>
+    <div class="dir">${esc(r.direction)}</div>
+    <div class="meta">
+      ${isD && r.car ? `<span class="chip">🚗 ${esc(r.car)}</span>` : ''}
+      <span class="chip">👥 ${esc(seats)}</span>
+      <span class="chip">💰 ${esc(r.price || 'Договорная')}</span>
+    </div>
+    ${r.comment ? `<div class="comment">${esc(r.comment)}</div>` : ''}
+    <div class="actions">${acts}</div>
+    <button class="del" data-id="${esc(r.id)}">Удалить / Мест нет</button>
+  </article>`;
+}
+
+/* ---------- Фильтры ---------- */
+$('#tabs').onclick = e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  roleF = b.dataset.role;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  render();
+};
+$('#dirFilter').onchange = e => { dirF = e.target.value; render(); };
+$('#list').onclick = e => { const b = e.target.closest('.del'); if (b) openPin(b.dataset.id); };
+
+/* ---------- Форма ---------- */
+const openM = id => $(id).classList.add('show'), closeM = id => $(id).classList.remove('show');
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
+
+function setSeg(seg, v) { document.querySelectorAll(seg + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function syncRole() {
+  const d = formRole === 'driver';
+  $('#carWrap').style.display = d ? '' : 'none';
+  $('#seatsLbl').textContent = d ? 'Свободных мест' : 'Сколько человек';
+}
+$('#roleSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; formRole = b.dataset.v; setSeg('#roleSeg', formRole); syncRole(); };
+$('#daySeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; formDay = b.dataset.v; setSeg('#daySeg', formDay); };
+$('#fDir').onchange = e => { $('#fDirCustom').style.display = e.target.value === '__custom' ? '' : 'none'; };
+
+$('#addBtn').onclick = () => {
+  $('#fTg').value = store.get('c_tg', '');
+  $('#fPhone').value = store.get('c_phone', '');
+  $('#fPin').value = store.get('c_pin', '');
+  $('#fCar').value = store.get('c_car', '');
+  const n = new Date(Date.now() + 30 * 60e3); n.setMinutes(n.getMinutes() < 30 ? 30 : 60, 0, 0);
+  $('#fTime').value = `${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  $('#fErr').textContent = '';
+  syncRole(); openM('#formModal');
+};
+$('#fCancel').onclick = () => closeM('#formModal');
+
+$('#fSave').onclick = async () => {
+  const err = m => { $('#fErr').textContent = m; };
+  const dirSel = $('#fDir').value;
+  const direction = (dirSel === '__custom' ? $('#fDirCustom').value : dirSel).trim();
+  const time = $('#fTime').value, tg = cleanTg($('#fTg').value), phoneRaw = $('#fPhone').value.trim(), phone = cleanPhone(phoneRaw), pin = $('#fPin').value.trim();
+  if (direction.length < 2) return err('Укажите направление.');
+  if (!time) return err('Укажите время выезда.');
+  if (!tg && !phone) return err(phoneRaw ? 'Проверьте номер телефона (10–11 цифр) или укажите Telegram.' : 'Укажите хотя бы один контакт: Telegram или телефон.');
+  if (phoneRaw && !phone) return err('Проверьте номер телефона (10–11 цифр).');
+  if (!/^\d{4}$/.test(pin)) return err('PIN — ровно 4 цифры.');
+  const d = new Date(); if (formDay === 'tomorrow') d.setDate(d.getDate() + 1);
+  const [h, m] = time.split(':').map(Number); d.setHours(h, m, 0, 0);
+  if (d.getTime() < Date.now() - HOUR) return err('Это время уже прошло. Выберите «Завтра» или другое время.');
+  const row = {
+    role: formRole, direction, depart_at: d.toISOString(), seats: +$('#fSeats').value,
+    price: $('#fPrice').value.trim() || 'Договорная', car: formRole === 'driver' ? $('#fCar').value.trim() : '',
+    comment: $('#fComment').value.trim(), tg: tg || null, phone: phone || null, pin
+  };
+  $('#fSave').disabled = true;
+  try {
+    if (DEMO) demoStore.push({ ...row, id: 'd' + Date.now(), created_at: new Date().toISOString(), tg: tg || '', phone: phone || '' });
+    else { const { error } = await sb.from('rides').insert(row); if (error) throw error; }
+    store.set('c_tg', tg ? '@' + tg : ''); store.set('c_phone', phone); store.set('c_pin', pin); store.set('c_car', row.car);
+    $('#fComment').value = ''; closeM('#formModal'); toast('Поездка опубликована ✅'); await load();
+  } catch (e) { err('Не удалось сохранить: ' + (e.message || e)); }
+  $('#fSave').disabled = false;
+};
+
+/* ---------- PIN: удалить / мест нет ---------- */
+function openPin(id) { managingId = id; $('#pinInput').value = store.get('c_pin', ''); $('#pinErr').textContent = ''; openM('#pinModal'); }
+$('#pinCancel').onclick = () => closeM('#pinModal');
+async function manage(action) {
+  const pin = $('#pinInput').value.trim();
+  if (!/^\d{4}$/.test(pin)) { $('#pinErr').textContent = 'Введите 4 цифры.'; return; }
+  try {
+    let ok;
+    if (DEMO) {
+      const i = demoStore.findIndex(r => r.id === managingId);
+      ok = i > -1; // в демо-режиме PIN не проверяется
+      if (ok) action === 'delete' ? demoStore.splice(i, 1) : (demoStore[i].seats = 0);
+    } else {
+      const { data, error } = await sb.rpc('manage_ride', { p_id: managingId, p_pin: pin, p_action: action });
+      if (error) throw error; ok = data;
+    }
+    if (!ok) { $('#pinErr').textContent = 'Неверный PIN.'; return; }
+    closeM('#pinModal'); toast(action === 'delete' ? 'Объявление удалено' : 'Отмечено: мест нет'); load();
+  } catch (e) { $('#pinErr').textContent = 'Ошибка: ' + (e.message || e); }
+}
+$('#pinDel').onclick = () => manage('delete');
+$('#pinFull').onclick = () => manage('full');
+
+/* ---------- PWA ---------- */
+(function pwa() {
+  const icon = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='#2563eb'/><text x='50' y='68' font-size='56' text-anchor='middle'>🚗</text></svg>");
+  const manifest = { name: 'Попутчики 887', short_name: 'Попутчики', description: 'Аскарово — Магнитогорск / Банное', start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ''), display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a', lang: 'ru', icons: [{ src: icon, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] };
+  const link = document.createElement('link'); link.rel = 'manifest';
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+  document.head.appendChild(link);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+/* ---------- Старт ---------- */
+$('#demoNote').hidden = !DEMO;
+load();
+setInterval(() => { if (!document.hidden) load(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
