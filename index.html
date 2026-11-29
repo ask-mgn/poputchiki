@@ -1459,7 +1459,6 @@ function isValidRuMobile(ph) {
   if (!/^\+79\d{9}$/.test(ph)) return false;
   const sub = ph.slice(3);
   if (/(\d)\1{5,}/.test(sub)) return false;
-  if (/(012345|123456|234567|345678|456789|987654|876543|765432|654321|543210)/.test(sub)) return false;
   if (new Set(sub.split('')).size < 3) return false;
   return true;
 }
