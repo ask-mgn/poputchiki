@@ -16,7 +16,7 @@
   --card-glass:rgba(255,255,255,.92);
   --text:#111317;
   --muted:#5b6472;
-  --ph:rgba(0,0,0,.32);
+  --ph:rgba(0,0,0,0.22);
   --line:rgba(17,19,23,.08);
   --line-strong:rgba(17,19,23,.14);
   --primary:#111317;
@@ -42,7 +42,7 @@
   --card-glass:rgba(14,16,22,.88);
   --text:#f3f4f6;
   --muted:#b4bbc6;
-  --ph:rgba(255,255,255,.28);
+  --ph:rgba(255,255,255,0.20);
   --line:rgba(255,255,255,.08);
   --line-strong:rgba(255,255,255,.14);
   --primary:#f3f4f6;
@@ -161,7 +161,8 @@ header{
 textarea.field{height:auto;padding:10px 12px}
 select.field{padding-right:10px}
 .field:focus{border-color:var(--text);background:var(--card)}
-.field::placeholder{color:var(--ph);opacity:1}
+.field::placeholder,input::placeholder,textarea::placeholder{color:var(--ph) !important;opacity:1}
+.field::-webkit-input-placeholder,input::-webkit-input-placeholder,textarea::-webkit-input-placeholder{color:var(--ph) !important;opacity:1}
 .field.bg{background:var(--bg);padding-right:12px}
 
 .clear-in{
@@ -370,7 +371,7 @@ main{
 .meta span{display:inline-flex;align-items:center;gap:6px}
 .meta .ic{color:var(--muted);width:16px;height:16px}
 
-/* Бейдж времени жизни объявления (24 часа) */
+/* Бейдж времени жизни объявления */
 .meta .life-badge{
   display:inline-flex;align-items:center;gap:4.5px;
   padding:2px 8px;border-radius:999px;
@@ -466,6 +467,10 @@ main{
 }
 .sheet h2{margin:0 0 14px;font-size:20px}
 label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
+.label-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:13px 0 5px}
+.label-row label{margin:0}
+.char-cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.char-cnt.warn{color:var(--warn)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .err{color:var(--danger);font-size:13px;margin-top:10px;min-height:18px;word-break:break-word}
 .btns{display:flex;gap:8px;margin-top:14px}
@@ -639,13 +644,16 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
     <div class="two">
       <div><label id="seatsLbl">Свободных мест</label>
         <select class="field bg" id="fSeats"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
-      <div><label>Цена</label><input class="field bg" id="fPrice" placeholder="300 ₽ или Договорная" maxlength="30"></div>
+      <div><label>Цена</label><input class="field bg" id="fPrice" placeholder="300 ₽ или Договорная" maxlength="20"></div>
     </div>
 
-    <div id="carWrap"><label>Марка / цвет авто</label><input class="field bg" id="fCar" placeholder="Lada Granta, белая" maxlength="40"></div>
+    <div id="carWrap"><label>Марка / цвет авто</label><input class="field bg" id="fCar" placeholder="Lada Granta, белая" maxlength="60"></div>
 
-    <label>Комментарий</label>
-    <textarea class="field bg" id="fComment" rows="2" maxlength="300" placeholder="Откуда забираю, беру ли посылки…"></textarea>
+    <div class="label-row">
+      <label for="fComment">Комментарий</label>
+      <span class="char-cnt" id="fCommentCnt">0 / 220</span>
+    </div>
+    <textarea class="field bg" id="fComment" rows="2" maxlength="220" placeholder="Откуда забираю, беру ли посылки…"></textarea>
 
     <label>Telegram (@username)</label>
     <input class="field bg" id="fTg" placeholder="@username" maxlength="40" autocapitalize="off">
@@ -694,12 +702,16 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const PAGE_SIZE = 20;
 const CACHE_KEY = 'rides_cache_v1';
+const POST_COOLDOWN_MS = 20000;
 
-/* Города и населённые пункты региона */
+/* Главные пункты (показываются при пустом фокусе) */
+const TOP3 = ['Аскарово', 'Магнитогорск', 'Уфа'];
+
+/* Полная база населённых пунктов Зауралья, Абзелиловского и соседних районов (260+ точек) */
 const TOWNS = [
-  { name: 'Уфа', type: 'город' },
-  { name: 'Магнитогорск', type: 'город', alt: ['МГН', 'Магнитка'] },
   { name: 'Аскарово', type: 'село' },
+  { name: 'Магнитогорск', type: 'город', alt: ['МГН', 'Магнитка'] },
+  { name: 'Уфа', type: 'город' },
   { name: 'Банное (Якты-Куль)', type: 'курорт', alt: ['Банное', 'Якты-Куль', 'Якты Куль'] },
   { name: 'Абзаково', type: 'курорт', alt: ['Новоабзаково'] },
   { name: 'Белорецк', type: 'город' },
@@ -708,47 +720,120 @@ const TOWNS = [
   { name: 'Учалы', type: 'город' },
   { name: 'Стерлитамак', type: 'город' },
   { name: 'Аэропорт Магнитогорск', type: 'аэропорт', alt: ['Аэропорт МГН', 'Аэропорт'] },
-  { name: 'Аэропорт Уфа', type: 'аэропорт', alt: ['Уфа аэропорт'] },
-  { name: 'Красная Башкирия', type: 'село' },
-  { name: 'Ташбулатово', type: 'село' },
-  { name: 'Целинный', type: 'село' },
-  { name: 'Бурангулово', type: 'село' },
-  { name: 'Давлетово', type: 'село' },
-  { name: 'Гусево', type: 'село' },
-  { name: 'Кирдасово', type: 'село' },
-  { name: 'Альмухаметово', type: 'село' },
-  { name: 'Салаватово', type: 'село' },
-  { name: 'Тупаково', type: 'село' },
-  { name: 'Серменево', type: 'трасса' },
-  { name: 'Инзер', type: 'трасса' },
-  { name: 'Архангельское', type: 'трасса' }
+  { name: 'Аэропорт Уфа', type: 'аэропорт', alt: ['Уфа аэропорт'] }
 ];
-/* Расширенная база пунктов: «Название|алиас|алиас». Список можно дополнять. */
-const TOP3 = ['Аскарово', 'Магнитогорск', 'Уфа'];
+
 const MORE_TOWNS = {
-  'город': ['Оренбург', 'Челябинск', 'Екатеринбург|Екб', 'Орск', 'Новотроицк', 'Гай', 'Медногорск', 'Кумертау', 'Салават', 'Октябрьский', 'Ишимбай', 'Межгорье', 'Нефтекамск', 'Мелеуз', 'Белебей', 'Туймазы', 'Миасс', 'Златоуст', 'Карталы', 'Троицк', 'Верхнеуральск', 'Сатка', 'Бакал', 'Аша', 'Верхний Уфалей', 'Касли', 'Кыштым', 'Самара', 'Казань', 'Тюмень', 'Москва'],
-  'вокзал': ['Вокзал Магнитогорск|ЖД вокзал Магнитогорск|Вокзал МГН', 'Автовокзал Магнитогорск|Автовокзал МГН', 'Вокзал Уфа|ЖД вокзал Уфа', 'Автовокзал Уфа', 'Автовокзал Белорецк', 'Автовокзал Сибай'],
-  'посёлок': ['Магнитный', 'Агаповка', 'Приморский', 'Фёдоровка', 'Кизильское', 'Бреды', 'Варна', 'Чесма', 'Пласт', 'Октябрьское', 'Уйское', 'Аргаяш', 'Тирлян', 'Тубинский', 'Бурибай', 'Малояз', 'Мраково', 'Кугарчи', 'Зилаир', 'Старосубхангулово', 'Миндяк', 'Ургаза', 'Темясово', 'Акъяр', 'Макарово', 'Исянгулово', 'Зианчурино', 'Ермолаево', 'Кага', 'Узян', 'Верхний Авзян', 'Абзелилово', 'Амангильдино', 'Мурадымово'],
-  'курорт': ['Тургояк', 'Зюраткуль', 'Таганай']
+  /* Абзелиловский район (все 91 официальных н.п. + местные ориентиры/алиасы) */
+  'село': [
+    'Амангильдино', 'Баимово', 'Бурангулово', 'Гусево', 'Давлетово', 'Ишкулово',
+    'Кирдасово', 'Красная Башкирия', 'Кусимовский Рудник|Кусимовского Рудника',
+    'Михайловка', 'Ташбулатово', 'Халилово', 'Хамитово', 'Целинный', 'Янгельское',
+    /* Крупные сёла других районов */
+    'Серменево', 'Инзер', 'Кага', 'Узян', 'Верхний Авзян', 'Тирлянский|Тирлян',
+    'Темясово', 'Старый Сибай', 'Исяново', 'Юмашево', 'Бекешево', 'Кусеево',
+    'Ургаза', 'Мерясово', 'Нигаматово', 'Тавлыкаево', 'Билялово', 'Чингизово',
+    'Ишмурзино', 'Яратово', 'Ишберда', 'Акмурун', 'Уральск', 'Комсомольск',
+    'Ахуново', 'Сафарово', 'Вознесенка', 'Имангулово', 'Ильчино', 'Кунакбаево',
+    'Мансурово', 'Рысаево', 'Старобайрамгулово', 'Тунгатарово', 'Наурузово',
+    'Старосубхангулово', 'Байназарово', 'Киекбаево', 'Байгазино', 'Тимирово',
+    'Зилаир', 'Кананикольское', 'Юлдыбаево', 'Матраево', 'Сабырово',
+    'Акъяр', 'Подольск', 'Антинган', 'Татыр-Узяк', 'Макан',
+    'Агаповка', 'Кизильское', 'Фершампенуаз', 'Париж', 'Варна', 'Чесма',
+    'Архангельское', 'Кармаскалы', 'Толбазы', 'Малояз', 'Мраково', 'Исянгулово',
+    'Саракташ'
+  ],
+  'деревня': [
+    'Абдулгазино', 'Абдулмамбетово', 'Абзелилово', 'Авняш', 'Альмухаметово',
+    'Аслаево', 'Атавды', 'Аумышево', 'Ахметово', 'Аюсазово', 'Биккулово',
+    'Большегабдиново|Габдиново', 'Борисово', 'Булатово', 'Верхнее Абдряшево',
+    'Геологоразведка', 'Давлетшино', 'Даутово', 'Елимбетово|Йелембетово',
+    'Еникеево', 'Зелёная Поляна', 'Идяш-Кускарово', 'Искаково', 'Искужино',
+    'Ишбулдино', 'Ишкильдино', 'Казмашево', 'Калмаково', 'Каменный Ключ',
+    'Кужаново|Кожаново', 'Кулукасово', 'Курман-Тау', 'Кусимово', 'Кушеево',
+    'Майгашта', 'Махмутово', 'Мечетлино', 'Муракаево', 'Нижнее Абдряшево',
+    'Ниязгулово', 'Новобалапаново', 'Озёрное', 'Первомайский', 'Покровка',
+    'Равилово', 'Рахметово', 'Рыскужино', 'Саиткулово', 'Салаватово',
+    'Самарское', 'Самарское отделение совхоза|Самарского отделения совхоза',
+    'Северный', 'Селивановский', 'Старобалапаново', 'Сулейманово', 'Таксырово',
+    'Тал-Кускарово', 'Таштимерово', 'Таштуй', 'Теляшево', 'Тепяново', 'Тирмен',
+    'Тирян-Елга', 'Туишево', 'Тупаково', 'Улянды', 'Уральский', 'Утяганово',
+    'Файзуллино', 'Хусаиново', 'Шарипово', 'Юлдашево', 'Яикбаево', 'Яйкарово',
+    'Янги-Аул', 'Ярлыкапово',
+    /* Деревни и сёла Белорецкого / соседних районов */
+    'Абзаково (Белорецкий р-н)|Абзаково ж/д', 'Авзян|Нижний Авзян', 'Зуяково',
+    'Ломовка', 'Сосновка', 'Шигаево', 'Уткалево', 'Мулдакаево', 'Азикеево',
+    'Ишля', 'Ассы', 'Узянбаш', 'Отнурок', 'Арский Камень', 'Катайка', 'Манышта',
+    'Иргизлы', 'Кутаново', 'Набиево', 'Яумбаево', 'Бердяш'
+  ],
+  'станция': [
+    'Станция Альмухаметово|Альмухаметово ст.',
+    'Станция Сухое Озеро|Сухое Озеро',
+    'Улу-Елга'
+  ],
+  'хутор': [
+    'Айгырбаткан', 'Салават-совхоз', 'Крутой Лог|Кордон Крутой Лог'
+  ],
+  'посёлок': [
+    'Тубинский', 'Миндяк', 'Бурибай', 'Уфимский',
+    'Железнодорожный', 'Тукан', 'Зигаза', 'Поляковка',
+    'Смеловский', 'Приморский', 'Межозёрный', 'Петропавловский',
+    'Краснинский', 'Нагайбакский', 'Бреды', 'Магнитный', 'Желтинский',
+    'Наровчатка', 'Буранный', 'Янгельский', 'Гумбейский', 'Остроленский',
+    'Кассельский', 'Карагайский', 'Спасский', 'Степное', 'Полоцкое',
+    'Уйское', 'Миасское', 'Аргаяш', 'Красный Ключ', 'Тюльган'
+  ],
+  'город': [
+    'Верхнеуральск', 'Карталы', 'Пласт', 'Южноуральск', 'Троицк',
+    'Еманжелинск', 'Коркино', 'Копейск', 'Сатка', 'Бакал', 'Златоуст',
+    'Миасс', 'Аша', 'Касли', 'Кыштым', 'Верхний Уфалей', 'Челябинск',
+    'Салават', 'Ишимбай', 'Мелеуз', 'Кумертау', 'Нефтекамск', 'Октябрьский',
+    'Туймазы', 'Бирск', 'Белебей', 'Межгорье', 'Благовещенск', 'Давлеканово',
+    'Дюртюли', 'Янаул',
+    'Екатеринбург|Екб', 'Оренбург', 'Орск', 'Новотроицк', 'Гай',
+    'Медногорск', 'Кувандык', 'Казань', 'Самара', 'Тюмень', 'Пермь', 'Москва'
+  ],
+  'вокзал': [
+    'Вокзал Магнитогорск|ЖД вокзал Магнитогорск|Вокзал МГН',
+    'Автовокзал Магнитогорск|Автовокзал МГН',
+    'Вокзал Уфа|ЖД вокзал Уфа',
+    'Автовокзал Уфа',
+    'Автовокзал Белорецк',
+    'Автовокзал Сибай'
+  ],
+  'курорт': [
+    'Новоабзаково', 'Тургояк', 'Зюраткуль', 'Таганай'
+  ]
 };
+
 Object.entries(MORE_TOWNS).forEach(([type, arr]) => arr.forEach(x => {
   const [name, ...alt] = x.split('|');
   if (!TOWNS.some(t => t.name === name)) TOWNS.push(alt.length ? { name, type, alt } : { name, type });
 }));
-const FAR = ['уфа', 'стерлитамак', 'учалы', 'белорецк', 'аэропорт уфа'];
+
+const FAR = ['уфа', 'стерлитамак', 'учалы', 'белорецк', 'аэропорт уфа', 'челябинск', 'екатеринбург', 'оренбург', 'орск', 'казань', 'самара', 'тюмень', 'пермь', 'москва'];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const EMPTY_HOW = `<div class="empty how"><h3>Пока нет поездок — станьте первым</h3><ol><li>Нажмите «Поездка», укажите маршрут, время и контакт</li><li>Объявление увидят все, кто ищет попутчиков на этом направлении</li><li>Договариваетесь напрямую в Telegram или по телефону</li></ol><button class="btn" id="emptyAdd" type="button">Добавить поездку</button><a class="sched" href="https://ask-mgn.github.io/" target="_blank" rel="noopener">Расписание автобуса №887</a></div>`;
+
 function humanErr(e) {
   const m = String((e && e.message) || '');
-  if (/RATE_LIMIT/i.test(m)) return 'слишком часто, попробуйте через несколько минут';
+  if (/RATE_LIMIT/i.test(m)) return 'не более 2 объявлений в час с одного контакта';
+  if (/ACTIVE_LIMIT/i.test(m)) return 'у вас уже есть 4 активных объявления';
+  if (/DUPLICATE_RIDE/i.test(m)) return 'такое объявление уже опубликовано';
+  if (/BAD_WORDS/i.test(m)) return 'уберите нецензурные слова или запрещённый текст';
+  if (/BAD_LINK/i.test(m)) return 'ссылки в объявлении запрещены';
+  if (/BAD_PRICE/i.test(m)) return 'максимальная цена — 15 000 ₽';
+  if (/SAME_CITY/i.test(m)) return 'пункты отправления и назначения должны отличаться';
+  if (/TOO_LONG/i.test(m)) return 'превышена допустимая длина текста';
   if (/LOCKED/i.test(m)) return 'слишком много неверных попыток, подождите 15 минут';
   if (/BAD_TIME/i.test(m)) return 'проверьте время выезда';
   if (/fetch|network|abort|timeout|load failed/i.test(m)) return 'нет связи с интернетом';
   return 'сервис временно недоступен';
 }
+
 const store = { get(k, d = null) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
 
 let rides = [], roleF = 'all', tagF = 'all', dateF = 'all', customDate = '', formRole = 'driver', formDay = 'today', managingId = null, netErr = false, swapDeg = 0;
@@ -759,6 +844,61 @@ function debounce(fn, ms) {
   const d = (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
   d.cancel = () => clearTimeout(t);
   return d;
+}
+
+/* ---------- Цензура, анти-ссылки и проверка цены ---------- */
+const HOMO_MAP = {
+  'ё': 'е', 'a': 'а', 'e': 'е', 'o': 'о', 'p': 'р', 'c': 'с', 'x': 'х',
+  'y': 'у', 'k': 'к', 'm': 'м', 'h': 'н', 't': 'т', 'b': 'в',
+  '@': 'а', '0': 'о', '3': 'з', '4': 'ч', '6': 'б'
+};
+
+function normCensorText(raw) {
+  return String(raw || '').toLowerCase().replace(/[ёaeopcxymkhtb@0346]/g, ch => HOMO_MAP[ch] || ch);
+}
+
+const PROFANITY_RE = new RegExp([
+  '(?:^|[^а-я])(?:на|по|за|от|под|вы|при|о|а|рас|до|не|ни|с)?ху(?:й|я|е|и|ю|ли(?!ган)|л[иао]|ет[аи]|йн|яч|яр|яш|евш|ес[оа])',
+  '(?:^|[^а-я])[а-я]*пизд[а-я]*',
+  '(?:^|[^а-я])(?:за|на|по|про|вы|у|до|пере|при|осто|долбо|мозго|(?:от|под|раз|рас|вз|об|с)[ъь])?еб(?:а[лтнрсшщч]|л[аиоуы]|у[тчщнл]|н[уие]|ы[вр]|ень|ись|к[аио])',
+  '(?:^|[^а-я])(?:вы|у|до|от|на|за|по|про|при)?(?:бля(?:д|т|$|с[к]|ш)|ублюд)',
+  '(?:^|[^а-я])(?:пид[ао]р[а-я]*|пидр[а-я]*|педик[а-я]*|г[ао]ндон[а-я]*|муд(?:ак|ил|озв)[а-я]*|залуп[а-я]*|шлюх[а-я]*|шалав[а-я]*|проститут[а-я]*|мраз[ьио][а-я]*|твар[ьи](?:[^а-я]|$)|сук(?:а|и)(?:[^а-я]|$)|суч(?:к[аи]|ар[а-я]*)|чмо(?:шник[а-я]*)?(?:[^а-я]|$)|дебил[а-я]*|долбоеб[а-я]*|придур[оа]к[а-я]*|хуесос[а-я]*)',
+  '(?:^|[^а-я])(?:наркот[а-я]*|закладк[а-я]*|кладмен[а-я]*|мефедрон[а-я]*|амфетамин[а-я]*|героин[а-я]*|кокаин[а-я]*|гашиш[а-я]*|марихуан[а-я]*|спайс[а-я]*|солев[оая][а-я]*|ширя(?:т|е)[а-я]*)',
+  '(?:^|[^а-я])(?:интим(?:[^а-я]|$)|эскорт[а-я]*|секс[\\s-]*услуг[а-я]*|порно[а-я]*|минет[а-я]*|путана[а-я]*|индивидуалк[а-я]*)',
+  '(?:^|[^а-я])(?:казино|букмекер[а-я]*|ставк[иа]\\s+(?:на\\s+спорт|онлайн)|вулкан|мелбет|пинап|рулетк[аи]|криптосигнал[а-я]*|легкий\\s+заработок)'
+].join('|'), 'i');
+
+const SPAM_LATIN_RE = /\b(?:1xbet|1win|melbet|pin-?up|vulkan|casino|escort|xxx|porno)\b/i;
+const LINK_RE = /(?:\bhttps?\b|https?:\/\/|www\.|t\.me\/|telegram\.me\/|wa\.me|vk\.com|[a-z0-9-]+\.(?:ru|com|net|org|su|rf|me|io|xyz|top|site|online)\b)/i;
+
+function hasProfanityOrSpam(text) {
+  const s = String(text || '');
+  if (!s.trim()) return false;
+  if (SPAM_LATIN_RE.test(s)) return true;
+
+  const base = normCensorText(s);
+  const tokenClean = base.replace(/[.*_\-+/\\|~`'№#%^&]+/g, '');
+  const spacedClean = base.replace(/(^|[^а-я0-9])([а-я](?:[\s.*_\-+/\\|]+[а-я]){2,})(?=[^а-я0-9]|$)/g, (_, p1, p2) => p1 + p2.replace(/[\s.*_\-+/\\|]+/g, ''));
+
+  return PROFANITY_RE.test(base) || PROFANITY_RE.test(tokenClean) || PROFANITY_RE.test(spacedClean);
+}
+
+function hasWebLink(text) {
+  return LINK_RE.test(String(text || ''));
+}
+
+function validatePrice(raw) {
+  const p = String(raw || '').trim();
+  if (!p) return { ok: true, value: 'Договорная' };
+  if (p.length > 20) return { ok: false, error: 'Цена не должна быть длиннее 20 символов.' };
+  if (/^\s*-\s*\d/.test(p)) return { ok: false, error: 'Цена не может быть отрицательной.' };
+  let compact = p;
+  while (/\d\s+\d/.test(compact)) compact = compact.replace(/(\d)\s+(\d)/g, '$1$2');
+  const nums = compact.match(/\d+/g);
+  if (nums && nums.some(n => n.length > 5 || Number(n) > 15000)) {
+    return { ok: false, error: 'Максимальная цена — 15 000 ₽' };
+  }
+  return { ok: true, value: p };
 }
 
 /* ---------- Названия пунктов ---------- */
@@ -1261,6 +1401,14 @@ function syncRole() {
   $('#seatsLbl').textContent = d ? 'Свободных мест' : 'Сколько человек';
   $('#fComment').placeholder = d ? 'Например: заберу от Урожая, есть место в багажнике' : 'Например: с сумкой, нужно забрать с остановки...';
 }
+function syncCommentCount() {
+  const len = $('#fComment').value.length;
+  const cnt = $('#fCommentCnt');
+  cnt.textContent = `${len} / 220`;
+  cnt.classList.toggle('warn', len >= 190);
+}
+$('#fComment').addEventListener('input', syncCommentCount);
+
 $('#roleSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; formRole = b.dataset.v; setSeg('#roleSeg', formRole); syncRole(); };
 $('#daySeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; formDay = b.dataset.v; setSeg('#daySeg', formDay); };
 
@@ -1277,6 +1425,7 @@ function openFormModal() {
   $('#fTime').value = `${pad(n.getHours())}:${pad(n.getMinutes())}`;
   formDay = n.getDate() !== new Date().getDate() ? 'tomorrow' : 'today'; setSeg('#daySeg', formDay);
   $('#fErr').textContent = '';
+  syncCommentCount();
   syncRole(); openM('#formModal');
 }
 $('#addBtnTop').onclick = openFormModal;
@@ -1285,29 +1434,51 @@ $('#fCancel').onclick = () => closeM('#formModal');
 $('#fSave').onclick = async () => {
   const err = m => { $('#fErr').textContent = m; };
   if (!sb) return err('База данных недоступна. Проверьте интернет и обновите страницу.');
+
+  const lastPost = Number(store.get('last_post_at', '0'));
+  const waitSec = Math.ceil((lastPost + POST_COOLDOWN_MS - Date.now()) / 1000);
+  if (waitSec > 0) return err(`Подождите ${waitSec} сек. перед повторной публикацией.`);
+
   const from = placeName($('#fFrom').value), to = placeName($('#fTo').value);
-  const time = $('#fTime').value, tg = cleanTg($('#fTg').value), phoneRaw = $('#fPhone').value.trim(), phone = cleanPhone(phoneRaw), pin = $('#fPin').value.trim();
+  const time = $('#fTime').value;
+  const tg = cleanTg($('#fTg').value);
+  const phoneRaw = $('#fPhone').value.trim(), phone = cleanPhone(phoneRaw);
+  const pin = $('#fPin').value.trim();
+  const car = formRole === 'driver' ? $('#fCar').value.trim() : '';
+  const comment = $('#fComment').value.trim();
+  const priceCheck = validatePrice($('#fPrice').value);
+
   if (!from || !to) return err('Укажите, откуда и куда едете.');
-  if (canon(from) === canon(to)) return err('Пункты отправления и назначения совпадают.');
+  if (canon(from) === canon(to)) return err('Пункты отправления и назначения должны отличаться.');
+  if (!priceCheck.ok) return err(priceCheck.error);
+  if (car.length > 60) return err('Описание авто не длиннее 60 символов.');
+  if (comment.length > 220) return err('Комментарий не длиннее 220 символов.');
+
+  const fieldsToCheck = [from, to, priceCheck.value, car, comment];
+  if (fieldsToCheck.some(hasWebLink)) return err('Ссылки в объявлении запрещены (укажите Telegram или телефон ниже).');
+  if (fieldsToCheck.some(hasProfanityOrSpam)) return err('Пожалуйста, уберите нецензурные слова или запрещённый текст.');
+
   if (!time) return err('Укажите время выезда.');
   if (!tg && !phoneRaw) return err('Укажите хотя бы один контакт: Telegram или телефон.');
   if (phoneRaw && !phone) return err('Проверьте номер телефона (10–11 цифр).');
   if (!/^\d{4}$/.test(pin)) return err('PIN — ровно 4 цифры.');
   if (!$('#fAgree').checked) return err('Подтвердите согласие на публикацию контактов.');
+
   const d = new Date(); if (formDay === 'tomorrow') d.setDate(d.getDate() + 1);
   const [h, m] = time.split(':').map(Number); d.setHours(h, m, 0, 0);
   if (d.getTime() < Date.now() - 5 * 60e3) return err('Это время уже прошло. Выберите «Завтра» или другое время.');
+
   const row = {
     role: formRole, direction: `${from} → ${to}`, depart_at: d.toISOString(), seats: +$('#fSeats').value,
-    price: $('#fPrice').value.trim() || 'Договорная', car: formRole === 'driver' ? $('#fCar').value.trim() : '',
-    comment: $('#fComment').value.trim(), tg: tg || null, phone: phone || null, pin
+    price: priceCheck.value, car, comment, tg: tg || null, phone: phone || null, pin
   };
   $('#fSave').disabled = true; err('');
   try {
     const { error } = await sb.from('rides').insert(row);
     if (error) throw error;
+    store.set('last_post_at', String(Date.now()));
     store.set('c_tg', tg ? '@' + tg : ''); store.set('c_phone', phone); store.set('c_pin', pin); if (formRole === 'driver') store.set('c_car', row.car); store.set('c_agree', '1');
-    $('#fComment').value = ''; closeM('#formModal'); toast('Поездка опубликована'); await load();
+    $('#fComment').value = ''; syncCommentCount(); closeM('#formModal'); toast('Поездка опубликована'); await load();
   } catch (e) {
     console.error('Supabase error:', e);
     err('Не удалось сохранить: ' + humanErr(e));

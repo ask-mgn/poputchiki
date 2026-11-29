@@ -1,4 +1,4 @@
-const CACHE_NAME = 'poputchiki-v10';
+const CACHE_NAME = 'poputchiki-v11';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
