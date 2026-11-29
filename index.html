@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Попутчики: Уфа, Магнитогорск, Аскарово, Банное, Белорецк, Сибай">
 <style>
 :root{
@@ -16,6 +16,7 @@
   --card-glass:rgba(255,255,255,.92);
   --text:#111317;
   --muted:#5b6472;
+  --ph:rgba(0,0,0,.32);
   --line:rgba(17,19,23,.08);
   --line-strong:rgba(17,19,23,.14);
   --primary:#111317;
@@ -41,6 +42,7 @@
   --card-glass:rgba(14,16,22,.88);
   --text:#f3f4f6;
   --muted:#b4bbc6;
+  --ph:rgba(255,255,255,.28);
   --line:rgba(255,255,255,.08);
   --line-strong:rgba(255,255,255,.14);
   --primary:#f3f4f6;
@@ -159,7 +161,7 @@ header{
 textarea.field{height:auto;padding:10px 12px}
 select.field{padding-right:10px}
 .field:focus{border-color:var(--text);background:var(--card)}
-.field::placeholder{color:var(--muted)}
+.field::placeholder{color:var(--ph);opacity:1}
 .field.bg{background:var(--bg);padding-right:12px}
 
 .clear-in{
@@ -500,6 +502,23 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
 .chk{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:12px}
 .chk input{flex:0 0 auto;width:18px;height:18px;margin:1px 0 0}
 .rules{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.4}
+
+.author-pill{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--line-strong);background:color-mix(in srgb,var(--card) 55%,transparent);color:var(--text);font-size:13.5px;font-weight:500;text-decoration:none;transition:transform .1s ease,background-color .15s ease}
+.author-pill:hover{background:var(--chip)}
+.author-pill:active{transform:scale(.97)}
+.author-pill .ic{width:16px;height:16px;color:#229ed9}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--text);opacity:.35;margin:0 auto 12px}
+@media(min-width:640px){.grab{display:none}}
+#fFrom,#fTo{padding-right:40px}
+.two .combo .dd{width:max(100%,232px);max-width:calc(100vw - 40px)}
+.two .combo.right .dd{left:auto;right:0}
+@media(max-width:519px){
+  .t2{display:none}
+  .hdr-actions{gap:4px}
+  .hdr-add{height:36px;padding:0 11px;font-size:13.5px;border-radius:11px}
+  .iconbtn{width:36px;height:36px;border-radius:11px}
+}
+@media(max-width:380px){.iconbtn{width:34px;height:34px}.st-pre{display:none}}
 </style>
 </head>
 <body>
@@ -517,6 +536,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
   <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
   <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
@@ -528,7 +548,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
 <header>
   <div class="bar">
     <div class="brand">
-      <b>Попутчики · Зауралье</b>
+      <b>Попутчики<span class="t2"> · Зауралье</span></b>
       <div class="status" id="statusBadge">
         <span class="status-dot"></span>
         <span id="statusText">Онлайн · 0 поездок</span>
@@ -538,6 +558,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
       <button class="btn hdr-add" id="addBtnTop" type="button" aria-label="Добавить поездку"><svg class="ic"><use href="#i-plus"/></svg>Поездка</button>
       <button class="iconbtn" id="shareBtn" type="button" aria-label="Поделиться" title="Поделиться"><svg class="ic"><use href="#i-share"/></svg></button>
       <button class="iconbtn" id="themeBtn" type="button" aria-label="Сменить тему" title="Сменить тему"></button>
+      <button class="iconbtn" id="infoBtn" type="button" aria-label="Информация и связь" title="Информация и связь"><svg class="ic"><use href="#i-info"/></svg></button>
     </div>
   </div>
 </header>
@@ -582,13 +603,10 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
   <div id="netNote" class="note" hidden><span id="netText"></span><button id="retryBtn" type="button">Повторить</button></div>
   <div class="rides-grid" id="list"></div>
 
-  <footer class="creator-card">
+  <footer class="creator-card" id="creatorCard">
     <h3>Попутчики · Зауралье</h3>
     <p>Создал и поддерживает: Салават · По вопросам рекламы, идей или удаления спама:</p>
-    <a class="tg-pill" href="https://t.me/Sylfexe?text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82%2C%20%D0%A1%D0%B0%D0%BB%D0%B0%D0%B2%D0%B0%D1%82!%20%D0%9F%D0%B8%D1%88%D1%83%20%D0%BF%D0%BE%20%D0%BF%D0%BE%D0%B2%D0%BE%D0%B4%D1%83%20%D1%81%D0%B5%D1%80%D0%B2%D0%B8%D1%81%D0%B0%20%D0%9F%D0%BE%D0%BF%D1%83%D1%82%D1%87%D0%B8%D0%BA%D0%B8%20%D0%97%D0%B0%D1%83%D1%80%D0%B0%D0%BB%D1%8C%D0%B5" target="_blank" rel="noopener">
-      <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>
-      <span>Написать Салавату (@Sylfexe)</span>
-    </a>
+    <a class="author-pill" href="https://t.me/Sylfexe?text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82%2C%20%D0%A1%D0%B0%D0%BB%D0%B0%D0%B2%D0%B0%D1%82!%20%D0%9F%D0%B8%D1%88%D1%83%20%D0%BF%D0%BE%20%D0%BF%D0%BE%D0%B2%D0%BE%D0%B4%D1%83%20%D1%81%D0%B5%D1%80%D0%B2%D0%B8%D1%81%D0%B0%20%D0%9F%D0%BE%D0%BF%D1%83%D1%82%D1%87%D0%B8%D0%BA%D0%B8%20%D0%97%D0%B0%D1%83%D1%80%D0%B0%D0%BB%D1%8C%D0%B5" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg><span>Связаться с автором · @Sylfexe</span></a>
     <p class="rules" style="margin-top:14px">Сервис не проверяет водителей и не отвечает за поездки. Договаривайтесь заранее, не переводите предоплату незнакомым людям.</p>
   </footer>
 </main>
@@ -598,6 +616,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
 <!-- Форма создания -->
 <div class="modal" id="formModal" aria-hidden="true">
   <div class="sheet">
+    <div class="grab" aria-hidden="true"></div>
     <h2>Новая поездка</h2>
     <div class="seg form" id="roleSeg">
       <button type="button" data-v="driver" class="on">Я водитель</button>
@@ -646,6 +665,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}
 <!-- PIN / управление -->
 <div class="modal" id="pinModal" aria-hidden="true">
   <div class="sheet">
+    <div class="grab" aria-hidden="true"></div>
     <h2>Управление объявлением</h2>
     <label>Введите PIN-код (4 цифры) или код администратора</label>
     <input class="field bg" id="pinInput" type="password" inputmode="text" maxlength="20" placeholder="••••" autocomplete="off">
@@ -687,7 +707,7 @@ const TOWNS = [
   { name: 'Баймак', type: 'город' },
   { name: 'Учалы', type: 'город' },
   { name: 'Стерлитамак', type: 'город' },
-  { name: 'Аэропорт Магнитогорск', type: 'аэропорт', alt: ['Аэропорт МГН'] },
+  { name: 'Аэропорт Магнитогорск', type: 'аэропорт', alt: ['Аэропорт МГН', 'Аэропорт'] },
   { name: 'Аэропорт Уфа', type: 'аэропорт', alt: ['Уфа аэропорт'] },
   { name: 'Красная Башкирия', type: 'село' },
   { name: 'Ташбулатово', type: 'село' },
@@ -703,6 +723,18 @@ const TOWNS = [
   { name: 'Инзер', type: 'трасса' },
   { name: 'Архангельское', type: 'трасса' }
 ];
+/* Расширенная база пунктов: «Название|алиас|алиас». Список можно дополнять. */
+const TOP3 = ['Аскарово', 'Магнитогорск', 'Уфа'];
+const MORE_TOWNS = {
+  'город': ['Оренбург', 'Челябинск', 'Екатеринбург|Екб', 'Орск', 'Новотроицк', 'Гай', 'Медногорск', 'Кумертау', 'Салават', 'Октябрьский', 'Ишимбай', 'Межгорье', 'Нефтекамск', 'Мелеуз', 'Белебей', 'Туймазы', 'Миасс', 'Златоуст', 'Карталы', 'Троицк', 'Верхнеуральск', 'Сатка', 'Бакал', 'Аша', 'Верхний Уфалей', 'Касли', 'Кыштым', 'Самара', 'Казань', 'Тюмень', 'Москва'],
+  'вокзал': ['Вокзал Магнитогорск|ЖД вокзал Магнитогорск|Вокзал МГН', 'Автовокзал Магнитогорск|Автовокзал МГН', 'Вокзал Уфа|ЖД вокзал Уфа', 'Автовокзал Уфа', 'Автовокзал Белорецк', 'Автовокзал Сибай'],
+  'посёлок': ['Магнитный', 'Агаповка', 'Приморский', 'Фёдоровка', 'Кизильское', 'Бреды', 'Варна', 'Чесма', 'Пласт', 'Октябрьское', 'Уйское', 'Аргаяш', 'Тирлян', 'Тубинский', 'Бурибай', 'Малояз', 'Мраково', 'Кугарчи', 'Зилаир', 'Старосубхангулово', 'Миндяк', 'Ургаза', 'Темясово', 'Акъяр', 'Макарово', 'Исянгулово', 'Зианчурино', 'Ермолаево', 'Кага', 'Узян', 'Верхний Авзян', 'Абзелилово', 'Амангильдино', 'Мурадымово'],
+  'курорт': ['Тургояк', 'Зюраткуль', 'Таганай']
+};
+Object.entries(MORE_TOWNS).forEach(([type, arr]) => arr.forEach(x => {
+  const [name, ...alt] = x.split('|');
+  if (!TOWNS.some(t => t.name === name)) TOWNS.push(alt.length ? { name, type, alt } : { name, type });
+}));
 const FAR = ['уфа', 'стерлитамак', 'учалы', 'белорецк', 'аэропорт уфа'];
 
 const $ = s => document.querySelector(s);
@@ -750,7 +782,7 @@ const isFar = r => [r.from, r.to].some(x => FAR.some(f => canon(x).includes(f)))
 /* ---------- Выпадающий список городов ---------- */
 function suggestions(q) {
   const n = norm(q);
-  if (!n) return TOWNS;
+  if (!n) return TOP3.map(x => TOWNS.find(t => t.name === x)).filter(Boolean);
   const out = [];
   TOWNS.forEach((t, i) => {
     let s = -1;
@@ -761,7 +793,7 @@ function suggestions(q) {
     });
     if (s >= 0) out.push([s, i, t]);
   });
-  return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]);
+  return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]).slice(0, 8);
 }
 
 function attachCombo(input, right, withClear) {
@@ -790,6 +822,7 @@ function attachCombo(input, right, withClear) {
 
   let act = -1, hideT = 0;
   const syncClr = () => { if (clr) clr.classList.toggle('vis', !!input.value.trim()); };
+  input._syncClr = syncClr;
   const rows = () => [...dd.querySelectorAll('.opt')];
   const mark = () => rows().forEach((r, i) => r.classList.toggle('act', i === act));
 
@@ -853,8 +886,8 @@ function attachCombo(input, right, withClear) {
 
 attachCombo($('#qFrom'), false, true);
 attachCombo($('#qTo'), true, true);
-attachCombo($('#fFrom'), false, false);
-attachCombo($('#fTo'), true, false);
+attachCombo($('#fFrom'), false, true);
+attachCombo($('#fTo'), true, true);
 
 /* ---------- Теги и прокрутка ---------- */
 const hasAny = (r, re) => [r.from, r.to].some(x => re.test(canon(x)));
@@ -957,7 +990,7 @@ function updateHeaderStatus(activeCount) {
   const badge = $('#statusBadge'), txt = $('#statusText');
   badge.classList.toggle('off', netErr);
   const label = `${activeCount} ${plural(activeCount, 'поездка', 'поездки', 'поездок')}`;
-  txt.textContent = (netErr ? 'Офлайн · ' : 'Онлайн · ') + label;
+  txt.innerHTML = `<span class="st-pre">${netErr ? 'Офлайн' : 'Онлайн'} · </span>` + label;
 }
 function showNet(msg) { netErr = true; $('#netText').textContent = msg; $('#netNote').hidden = false; }
 function hideNet() { netErr = false; $('#netText').textContent = ''; $('#netNote').hidden = true; }
@@ -1226,6 +1259,7 @@ function syncRole() {
   const d = formRole === 'driver';
   $('#carWrap').style.display = d ? '' : 'none';
   $('#seatsLbl').textContent = d ? 'Свободных мест' : 'Сколько человек';
+  $('#fComment').placeholder = d ? 'Например: заберу от Урожая, есть место в багажнике' : 'Например: с сумкой, нужно забрать с остановки...';
 }
 $('#roleSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; formRole = b.dataset.v; setSeg('#roleSeg', formRole); syncRole(); };
 $('#daySeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; formDay = b.dataset.v; setSeg('#daySeg', formDay); };
@@ -1233,6 +1267,7 @@ $('#daySeg').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 function openFormModal() {
   $('#fFrom').value = $('#qFrom').value.trim() ? placeName($('#qFrom').value) : '';
   $('#fTo').value = $('#qTo').value.trim() ? placeName($('#qTo').value) : '';
+  $('#fFrom')._syncClr(); $('#fTo')._syncClr();
   $('#fTg').value = store.get('c_tg', '');
   $('#fPhone').value = store.get('c_phone', '');
   $('#fPin').value = store.get('c_pin', '');
@@ -1271,7 +1306,7 @@ $('#fSave').onclick = async () => {
   try {
     const { error } = await sb.from('rides').insert(row);
     if (error) throw error;
-    store.set('c_tg', tg ? '@' + tg : ''); store.set('c_phone', phone); store.set('c_pin', pin); store.set('c_car', row.car); store.set('c_agree', '1');
+    store.set('c_tg', tg ? '@' + tg : ''); store.set('c_phone', phone); store.set('c_pin', pin); if (formRole === 'driver') store.set('c_car', row.car); store.set('c_agree', '1');
     $('#fComment').value = ''; closeM('#formModal'); toast('Поездка опубликована'); await load();
   } catch (e) {
     console.error('Supabase error:', e);
@@ -1316,6 +1351,48 @@ async function manage(action) {
 }
 $('#pinDel').onclick = () => manage('delete');
 $('#pinFull').onclick = () => manage('full');
+
+$('#infoBtn').onclick = () => {
+  const c = $('#creatorCard');
+  c.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  setTimeout(() => { if (c.getBoundingClientRect().bottom > innerHeight + 4) c.scrollIntoView({ block: 'end' }); }, 800);
+};
+
+/* ---------- Свайп вниз закрывает шторки (порог 100 px) ---------- */
+document.querySelectorAll('.modal').forEach(modal => {
+  const sheet = modal.querySelector('.sheet');
+  let y0 = 0, dy = 0, on = false;
+  sheet.addEventListener('touchstart', e => {
+    on = false; dy = 0;
+    if (!matchMedia('(max-width:639px)').matches || e.touches.length !== 1 || sheet.scrollTop > 0) return;
+    if (e.target.closest('textarea,.dd')) return;
+    y0 = e.touches[0].clientY; on = true;
+  }, { passive: true });
+  sheet.addEventListener('touchmove', e => {
+    if (!on) return;
+    if (sheet.scrollTop > 0) { on = false; return; }
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0) { sheet.style.transform = ''; return; }
+    e.preventDefault();
+    sheet.style.transition = 'none';
+    sheet.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  const end = () => {
+    if (!on) return;
+    on = false;
+    sheet.style.transition = 'transform .22s var(--ease)';
+    if (dy >= 100) {
+      sheet.style.transform = 'translateY(110%)';
+      setTimeout(() => { closeM('#' + modal.id); sheet.style.transition = ''; sheet.style.transform = ''; }, 220);
+    } else {
+      sheet.style.transform = 'translateY(0)';
+      setTimeout(() => { sheet.style.transition = ''; sheet.style.transform = ''; }, 240);
+    }
+    dy = 0;
+  };
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
+});
 
 /* ---------- Esc закрывает окна ---------- */
 document.addEventListener('keydown', e => {
